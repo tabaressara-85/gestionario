@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Rouge · Gestor de maquillaje</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-lip" viewBox="0 0 24 24"><path d="M7 21v-6h10v6ZM8 15v-3h8v3M10 12V7.5L14 4v8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M16 8l4 4-4 4M20 12H9"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
+</defs></svg>
+
+<header class="top"><div class="top-in">
+  <div class="brand"><span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-lip"/></svg></span><b>Rouge</b><small>Gestor de maquillaje</small></div>
+  <nav class="tabs" id="tabs" aria-label="Secciones" hidden>
+    <button type="button" data-v="panel">Panel</button>
+    <button type="button" data-v="productos">Productos</button>
+    <button type="button" data-v="movimientos">Movimientos</button>
+    <button type="button" data-v="usuarios" data-admin hidden>Usuarios</button>
+  </nav>
+  <div class="top-r" id="top-r" hidden>
+    <button class="btn primary sm" id="quick" type="button"><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg><span class="bt">Registrar movimiento</span></button>
+    <button class="who" id="who" type="button" title="Cambiar mi contraseña"><b id="who-name"></b><span id="who-role"></span></button>
+    <button class="icon-btn" id="logout" type="button" aria-label="Cerrar sesión" title="Cerrar sesión"><svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></button>
+  </div>
+</div></header>
+
+<section class="login" id="login" hidden>
+  <form class="login-card" id="login-form">
+    <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-lip"/></svg></span>
+    <h2>Entra a Rouge</h2>
+    <p>Inicia sesión para controlar el inventario de maquillaje.</p>
+    <label>Usuario<input id="l-user" required maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+    <label>Contraseña<input id="l-pass" type="password" required autocomplete="current-password"></label>
+    <div class="err" id="login-err" role="alert" hidden></div>
+    <button class="btn primary" id="login-go" type="submit">Entrar</button>
+  </form>
+</section>
+
+<div class="wrap" id="app" hidden>
+  <div class="err" id="err" role="alert" hidden><span id="err-text"></span> Abre esta página desde http://localhost/gestor-inventario/ con Apache y MySQL encendidos en XAMPP.</div>
+
+  <!-- PANEL -->
+  <section data-view="panel" hidden>
+    <div class="view-head"><div><p class="eyebrow" id="p-date"></p><h1 id="p-hello">Hola</h1></div></div>
+    <ul class="kpis" aria-label="Resumen">
+      <li class="kpi main"><span>Valor del inventario</span><b id="k-value">$ 0</b></li>
+      <li class="kpi"><span>Productos</span><b id="k-count">0</b></li>
+      <li class="kpi"><span>Unidades en stock</span><b id="k-units">0</b></li>
+      <li class="kpi" id="k-low-box"><span>Por reponer</span><b id="k-low">0</b></li>
+    </ul>
+    <div class="panel-grid">
+      <section class="box"><div class="box-h"><h2>Por reponer</h2><button type="button" class="link" data-go="productos">Ver productos</button></div><ul class="rows" id="recs-list"></ul></section>
+      <section class="box"><div class="box-h"><h2>Últimos movimientos</h2><button type="button" class="link" data-go="movimientos">Ver todos</button></div><ul class="rows" id="recent-list"></ul></section>
+      <section class="box wide-box"><div class="box-h"><h2>Unidades por categoría</h2></div><ul class="bars" id="cats-list"></ul></section>
+    </div>
+  </section>
+
+  <!-- PRODUCTOS -->
+  <section data-view="productos" hidden>
+    <div class="view-head"><h1>Productos</h1><button class="btn primary" id="add" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Agregar producto</button></div>
+    <div class="toolbar" role="search">
+      <div class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="q" placeholder="Buscar por nombre, tono, tamaño o SKU" aria-label="Buscar por nombre, tono, tamaño o SKU"></div>
+      <select id="cat" aria-label="Filtrar por categoría"></select>
+      <select id="sort" aria-label="Ordenar por"><option value="name">Nombre</option><option value="low">Menos stock primero</option><option value="price">Precio mayor</option><option value="value">Mayor valor</option></select>
+    </div>
+    <div class="chips" id="seg" role="group" aria-label="Filtrar por estado">
+      <button type="button" data-s="" aria-pressed="true">Todos</button><button type="button" data-s="ok" aria-pressed="false">En stock</button><button type="button" data-s="warn" aria-pressed="false">Stock bajo</button><button type="button" data-s="bad" aria-pressed="false">Agotado</button>
+    </div>
+    <div class="grid-cards" id="grid"></div>
+    <div class="empty" id="empty" hidden>No hay productos con esos filtros. Cambia la búsqueda o agrega un producto nuevo.</div>
+  </section>
+
+  <!-- MOVIMIENTOS -->
+  <section data-view="movimientos" hidden>
+    <div class="view-head"><h1>Movimientos</h1><button class="btn primary" id="mv-new" type="button"><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg>Registrar movimiento</button></div>
+    <div class="chips" id="h-seg" role="group" aria-label="Filtrar por tipo">
+      <button type="button" data-t="" aria-pressed="true">Todos</button><button type="button" data-t="entrada" aria-pressed="false">Entradas</button><button type="button" data-t="salida" aria-pressed="false">Salidas</button><button type="button" data-t="ajuste" aria-pressed="false">Ajustes</button>
+    </div>
+    <section class="box"><ul class="rows" id="h-list"></ul></section>
+  </section>
+
+  <!-- USUARIOS -->
+  <section data-view="usuarios" hidden>
+    <div class="view-head"><h1>Usuarios</h1><button class="btn primary" id="u-new" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Nuevo usuario</button></div>
+    <section class="box"><ul class="rows" id="u-list"></ul></section>
+    <p class="hint">El empleado registra movimientos y edita productos. Solo el administrador elimina productos y gestiona usuarios.</p>
+  </section>
+</div>
+
+<dialog id="dlg" aria-labelledby="dtitle">
+  <form class="dlg" id="form" method="dialog">
+    <h2 id="dtitle">Agregar producto</h2>
+    <div class="grid">
+      <label class="full">Nombre del producto<input id="f-name" required maxlength="80" autocomplete="off"></label>
+      <label>SKU (opcional)<input id="f-sku" maxlength="30" autocomplete="off"></label>
+      <label>Categoría<input id="f-cat" list="dl-cats" maxlength="30" placeholder="Labiales" autocomplete="off"></label>
+      <label>Tamaño<input id="f-size" list="dl-sizes" maxlength="10" placeholder="30 ml" autocomplete="off"></label>
+      <label>Tono<input id="f-color" list="dl-tones" maxlength="30" placeholder="Rosado" autocomplete="off"></label>
+      <label class="full">Proveedor (opcional)<input id="f-sup" list="dl-sups" maxlength="80" autocomplete="off"></label>
+      <label>Cantidad en stock<input id="f-qty" type="number" min="0" step="1" required value="0" inputmode="numeric"></label>
+      <label>Avisar cuando queden<input id="f-min" type="number" min="0" step="1" required value="5" inputmode="numeric"></label>
+      <label class="full">Precio por unidad (COP)<input id="f-price" type="number" min="0" step="any" required value="0" inputmode="decimal"></label>
+    </div>
+    <datalist id="dl-cats"></datalist><datalist id="dl-sups"></datalist><datalist id="dl-tones"></datalist>
+    <datalist id="dl-sizes"><option value="3 ml"><option value="3,5 g"><option value="6 g"><option value="8 ml"><option value="10 ml"><option value="12 g"><option value="15 ml"><option value="30 ml"><option value="50 ml"><option value="Única"></datalist>
+    <div class="dlg-foot"><button type="button" class="btn" id="cancel">Cancelar</button><button class="btn primary" type="submit">Guardar producto</button></div>
+  </form>
+</dialog>
+
+<dialog id="mv" aria-labelledby="mv-title">
+  <form class="dlg" id="mv-form" method="dialog">
+    <h2 id="mv-title">Registrar movimiento</h2>
+    <div class="grid">
+      <label class="full">Producto<select id="m-prod"></select></label>
+      <div class="full radios" role="radiogroup" aria-label="Tipo de movimiento">
+        <label><input type="radio" name="m-type" value="entrada" checked><span>Entrada</span></label>
+        <label><input type="radio" name="m-type" value="salida"><span>Salida</span></label>
+      </div>
+      <label>Cantidad<input id="m-qty" type="number" min="1" step="1" required value="1" inputmode="numeric"></label>
+      <p class="stock-hint" id="m-hint"></p>
+      <label class="full">Nota (opcional)<input id="m-note" maxlength="120" autocomplete="off"></label>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn" id="mv-cancel">Cancelar</button><button class="btn primary" id="mv-go" type="submit">Registrar entrada</button></div>
+  </form>
+</dialog>
+
+<dialog id="ud" aria-labelledby="ud-title">
+  <form class="dlg" id="u-form" method="dialog">
+    <h2 id="ud-title">Nuevo usuario</h2>
+    <div class="grid">
+      <label class="full">Nombre<input id="u-name" required maxlength="60" autocomplete="off"></label>
+      <label>Usuario<input id="u-user" required maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+      <label>Contraseña<input id="u-pass" type="password" minlength="6" autocomplete="new-password"></label>
+      <label>Rol<select id="u-role"><option value="empleado">Empleado</option><option value="admin">Administrador</option></select></label>
+      <label class="check"><input id="u-active" type="checkbox" checked>Puede iniciar sesión</label>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn" id="u-cancel">Cancelar</button><button class="btn primary" type="submit">Guardar usuario</button></div>
+  </form>
+</dialog>
+
+<dialog id="pw" aria-labelledby="pw-title">
+  <form class="dlg" id="pw-form" method="dialog">
+    <h2 id="pw-title">Cambiar mi contraseña</h2>
+    <div class="grid">
+      <label class="full">Contraseña actual<input id="p-old" type="password" required autocomplete="current-password"></label>
+      <label class="full">Contraseña nueva (mínimo 6 caracteres)<input id="p-new" type="password" required minlength="6" autocomplete="new-password"></label>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn" id="pw-cancel">Cancelar</button><button class="btn primary" type="submit">Guardar contraseña</button></div>
+  </form>
+</dialog>
+
+<dialog id="del" aria-labelledby="del-title">
+  <div class="dlg">
+    <h2 id="del-title">Eliminar producto</h2>
+    <p id="del-text"></p>
+    <div class="dlg-foot"><button class="btn" id="del-no">Cancelar</button><button class="btn danger" id="del-yes">Eliminar producto</button></div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="js/app.js" defer></script>
+</body>
+</html>
